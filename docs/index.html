@@ -108,25 +108,6 @@
             min-width: 80px;
         }
 
-        .flat-nav-btn {
-            padding: 8px 12px;
-            border: 2px solid #ddd;
-            background-color: white;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 14px;
-            transition: all 0.2s;
-        }
-
-        .flat-nav-btn:hover:not(:disabled) {
-            background-color: #f0f0f0;
-        }
-
-        .flat-nav-btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
         .clear-btn {
             padding: 8px 16px;
             border: 2px solid #dc3545;
@@ -396,11 +377,9 @@
             <div class="control-group">
                 <label>Select Flat:</label>
                 <div class="flat-selector">
-                    <button class="flat-nav-btn" id="prevFlatBtn">← Prev</button>
                     <select id="flatSelector">
-                        <option value="">--</option>
+                        <option value="">----</option>
                     </select>
-                    <button class="flat-nav-btn" id="nextFlatBtn">Next →</button>
                 </div>
             </div>
         </div>
@@ -423,7 +402,7 @@
 
         <div class="data-source">
             <strong>Data Source:</strong>
-            All data has been obtained from the <a href="freehold_title.pdf" target="_blank">freehold title</a>
+            All data has been obtained from the freehold <a href="freehold_title.pdf" target="_blank">title</a>
             and <a href="freehold_plan.pdf" target="_blank">plan</a> for the Pick Building from the Land Registry.
             Title documents for individual leaseholds may provide more accurate data.
         </div>
@@ -477,6 +456,8 @@
                 // Set default view based on screen size
                 const defaultView = getDefaultView();
                 setView(defaultView);
+
+                selectFlat("1");
                 
                 console.log('Application initialized successfully');
             } catch (error) {
@@ -622,7 +603,7 @@
             flatList.forEach(flat => {
                 const option = document.createElement('option');
                 option.value = flat;
-                option.textContent = flat; // More compact: just the number
+                option.textContent = `Flat ${flat}`;
                 flatSelector.appendChild(option);
             });
         }
@@ -630,13 +611,8 @@
         // Setup event listeners
         function setupEventListeners() {
             document.getElementById('flatSelector').addEventListener('change', (e) => {
-                if (e.target.value) {
-                    selectFlat(e.target.value);
-                }
+                selectFlat(e.target.value);
             });
-            
-            document.getElementById('prevFlatBtn').addEventListener('click', navigateToPreviousFlat);
-            document.getElementById('nextFlatBtn').addEventListener('click', navigateToNextFlat);
             
             // View toggle buttons
             document.querySelectorAll('.view-toggle-btn').forEach(btn => {
@@ -741,15 +717,12 @@
 
         // Select a flat
         function selectFlat(owner) {
-            selectedOwner = owner;
+            selectedOwner = owner ? owner : null;
             
-            // Update dropdown
-            document.getElementById('flatSelector').value = owner;
+            document.getElementById('flatSelector').value = owner ? owner : '';
             
-            // Update info panel
             updateInfoPanel();
             
-            // Update level indicators
             updateLevelIndicators();
             
             // Re-render based on current view mode
@@ -768,11 +741,8 @@
                 });
             }
             
-            // Update navigation buttons
-            updateNavigationButtons();
         }
 
-        // Update info panel
         function updateInfoPanel() {
             const infoPanel = document.getElementById('infoPanel');
             const infoText = document.getElementById('infoText');
@@ -786,29 +756,20 @@
             infoPanel.classList.remove('empty');
             
             const assetIds = ownerToAssets[selectedOwner] || [];
-            const assets = assetIds.map(id => ({
+            let assets = assetIds.map(id => ({
                 id,
                 ...assetsData[id],
                 level: assetPaths[id]?.level || '?'
             }));
             
-            // Group by kind
-            const byKind = {};
-            assets.forEach(asset => {
-                if (!byKind[asset.kind]) {
-                    byKind[asset.kind] = [];
-                }
-                byKind[asset.kind].push(asset);
-            });
+            assets.sort((a, b) => a.level - b.level);
             
             let html = `<strong>Flat ${selectedOwner}</strong> has ${assets.length} asset${assets.length !== 1 ? 's' : ''}`;
             html += '<div class="asset-list">';
             
-            Object.entries(byKind).forEach(([kind, items]) => {
-                items.forEach(item => {
-                    const alias = item.alias ? ` (${item.alias})` : '';
-                    html += `<span class="asset-badge ${kind}">${kind} #${item.id}${alias} - Level ${item.level}</span>`;
-                });
+            assets.forEach(asset => {
+                const alias = asset.alias ? ` (${asset.alias})` : '';
+                html += `<span class="asset-badge ${asset.kind}">Level ${asset.level} - #${asset.id} ${asset.kind}${alias}</span>`;
             });
             
             html += '</div>';
@@ -841,66 +802,8 @@
             infoText.innerHTML = html;
         }
 
-        // Clear selection
         function clearSelection() {
-            selectedOwner = null;
-            document.getElementById('flatSelector').value = '';
-            updateInfoPanel();
-            updateLevelIndicators();
-            
-            // Re-render based on current view mode
-            if (currentView === 'compact') {
-                renderSvgOverlay();
-            } else {
-                // Re-render all levels in normal view
-                availableLevels.forEach(level => {
-                    const container = document.querySelector(`.plan-container[data-level="${level}"]`);
-                    if (container) {
-                        const svg = container.querySelector('.plan-svg');
-                        if (svg) {
-                            renderSvgOverlayForLevel(level, svg);
-                        }
-                    }
-                });
-            }
-            
-            updateNavigationButtons();
-        }
-
-        // Navigate to previous flat
-        function navigateToPreviousFlat() {
-            if (!selectedOwner) return;
-            
-            const currentIndex = flatList.indexOf(selectedOwner);
-            if (currentIndex > 0) {
-                selectFlat(flatList[currentIndex - 1]);
-            }
-        }
-
-        // Navigate to next flat
-        function navigateToNextFlat() {
-            if (!selectedOwner) return;
-            
-            const currentIndex = flatList.indexOf(selectedOwner);
-            if (currentIndex < flatList.length - 1) {
-                selectFlat(flatList[currentIndex + 1]);
-            }
-        }
-
-        // Update navigation buttons state
-        function updateNavigationButtons() {
-            const prevBtn = document.getElementById('prevFlatBtn');
-            const nextBtn = document.getElementById('nextFlatBtn');
-            
-            if (!selectedOwner) {
-                prevBtn.disabled = true;
-                nextBtn.disabled = true;
-                return;
-            }
-            
-            const currentIndex = flatList.indexOf(selectedOwner);
-            prevBtn.disabled = currentIndex <= 0;
-            nextBtn.disabled = currentIndex >= flatList.length - 1;
+            selectFlat(null);
         }
 
         // Set view mode (compact or normal)
