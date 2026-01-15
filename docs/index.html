@@ -3,9 +3,1055 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Test</title>
+    <title>The Pick Building - Interactive Floor Plan</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 6px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-group label {
+            font-weight: 600;
+            font-size: 14px;
+            color: #555;
+        }
+
+        .level-selector {
+            display: flex;
+            flex-direction: row;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .plan-wrapper.normal-view .level-selector {
+            display: none;
+        }
+
+        .level-btn {
+            padding: 8px 10px;
+            border: 2px solid #ddd;
+            background-color: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            min-width: 40px;
+            text-align: center;
+        }
+
+        .level-btn:hover {
+            background-color: #f0f0f0;
+        }
+
+        .level-btn.active {
+            background-color: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+
+        .level-btn.has-assets {
+            border-color: #ff9800;
+            box-shadow: 0 0 0 2px rgba(255, 152, 0, 0.2);
+        }
+
+        .flat-selector {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .flat-selector select {
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            min-width: 80px;
+        }
+
+        .flat-nav-btn {
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            background-color: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .flat-nav-btn:hover:not(:disabled) {
+            background-color: #f0f0f0;
+        }
+
+        .flat-nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .clear-btn {
+            padding: 8px 16px;
+            border: 2px solid #dc3545;
+            background-color: white;
+            color: #dc3545;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            margin-left: auto;
+        }
+
+        .clear-btn:hover {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .view-toggle {
+            display: flex;
+            gap: 0;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .view-toggle-btn {
+            padding: 8px 16px;
+            border: none;
+            background-color: white;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            border-right: 1px solid #ddd;
+        }
+
+        .view-toggle-btn:last-child {
+            border-right: none;
+        }
+
+        .view-toggle-btn:hover {
+            background-color: #f0f0f0;
+        }
+
+        .view-toggle-btn.active {
+            background-color: #007bff;
+            color: white;
+        }
+
+        .info-panel {
+            padding: 15px;
+            background-color: #e8f4f8;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+        }
+
+        .info-panel.empty {
+            background-color: #f9f9f9;
+            color: #999;
+        }
+
+        .info-panel .info-content {
+            flex: 1;
+        }
+
+        .info-panel strong {
+            color: #007bff;
+        }
+
+        .asset-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .asset-badge {
+            padding: 4px 8px;
+            background-color: #007bff;
+            color: white;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+
+        .asset-badge.flat {
+            background-color: #28a745;
+        }
+
+        .asset-badge.parking {
+            background-color: #ffc107;
+            color: #333;
+        }
+
+        .asset-badge.storage {
+            background-color: #6c757d;
+        }
+
+        .freehold-info {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #ccc;
+            font-size: 13px;
+        }
+
+        .freehold-info p {
+            margin: 6px 0;
+        }
+
+        .freehold-info a {
+            color: #007bff;
+            text-decoration: none;
+        }
+
+        .freehold-info a:hover {
+            text-decoration: underline;
+        }
+
+        .title-number {
+            display: inline-block;
+            padding: 3px 6px;
+            background-color: #17a2b8;
+            color: white;
+            border-radius: 3px;
+            font-size: 11px;
+            margin: 2px;
+        }
+
+        .plan-container {
+            position: relative;
+            display: inline-block;
+            margin: 0 auto;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            overflow: hidden;
+            background-color: white;
+        }
+
+        .plan-wrapper.normal-view .plan-container {
+            display: block;
+            margin: 0;
+        }
+
+        .level-label {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background-color: rgba(0, 123, 255, 0.9);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 14px;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .plan-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: auto;
+            margin-bottom: 20px;
+        }
+
+        .plan-wrapper.normal-view {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            text-align: left;
+        }
+
+        @media (max-width: 767px) {
+            .plan-wrapper.normal-view {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (min-width: 768px) and (max-width: 1199px) {
+            .plan-wrapper.normal-view {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (min-width: 1200px) {
+            .plan-wrapper.normal-view {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .plan-image {
+            display: block;
+            max-width: 100%;
+            height: auto;
+        }
+
+        .plan-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .plan-svg path {
+            pointer-events: all;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .plan-svg path.asset-path {
+            fill: transparent;
+            stroke: #999;
+            stroke-width: 1;
+            opacity: 0.3;
+        }
+
+        .plan-svg path.asset-path:hover {
+            stroke: #007bff;
+            stroke-width: 2;
+            opacity: 0.6;
+        }
+
+        .plan-svg path.asset-path.highlighted {
+            fill: rgba(255, 193, 7, 0.3);
+            stroke: #ff9800;
+            stroke-width: 2.5;
+            opacity: 1;
+        }
+
+        .plan-svg path.asset-path.highlighted:hover {
+            fill: rgba(255, 152, 0, 0.5);
+            stroke: #ff6f00;
+        }
+
+        .data-source {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 6px;
+            border-left: 4px solid #17a2b8;
+            font-size: 13px;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .data-source strong {
+            color: #333;
+        }
+    </style>
 </head>
 <body>
-  Test
+    <div class="container">
+        <h1>The Pick Building - Interactive Floor Plan</h1>
+
+        <div class="controls">
+            <div class="control-group">
+                <label>View:</label>
+                <div class="view-toggle" id="viewToggle">
+                    <button class="view-toggle-btn active" data-view="compact">Compact</button>
+                    <button class="view-toggle-btn" data-view="normal">Normal</button>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label>Select Flat:</label>
+                <div class="flat-selector">
+                    <button class="flat-nav-btn" id="prevFlatBtn">← Prev</button>
+                    <select id="flatSelector">
+                        <option value="">--</option>
+                    </select>
+                    <button class="flat-nav-btn" id="nextFlatBtn">Next →</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="plan-wrapper">
+            <div class="level-selector" id="levelSelector">
+                <!-- Level buttons will be generated here -->
+            </div>
+            <div class="plan-container" id="planContainer">
+                <img class="plan-image" id="planImage" alt="Floor Plan">
+                <svg class="plan-svg" id="planSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+        </div>
+
+        <div class="info-panel empty" id="infoPanel">
+            <div class="info-content">
+                <span id="infoText">No flat selected. Select a flat from the dropdown or click on an asset in the plan.</span>
+            </div>
+        </div>
+
+        <div class="data-source">
+            <strong>Data Source:</strong>
+            All data has been obtained from the <a href="freehold_title.pdf" target="_blank">freehold title</a>
+            and <a href="freehold_plan.pdf" target="_blank">plan</a> for the Pick Building from the Land Registry.
+            Title documents for individual leaseholds may provide more accurate data.
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let assetsData = {};
+        let assetPaths = {}; // { assetId: { level, pathData, element } }
+        let ownerToAssets = {}; // { owner: [assetIds] }
+        let levelToAssets = {}; // { level: [assetIds] }
+        let availableLevels = [];
+        let currentLevel = null;
+        let selectedOwner = null;
+        let flatList = [];
+        let currentView = 'compact'; // 'compact' or 'normal'
+        let freeholdData = {}; // { flat_num: [entries] }
+
+        // Determine default view based on screen width
+        function getDefaultView() {
+            // If screen width >= 768px, default to normal view (multi-column)
+            // Otherwise default to compact view (single column mobile)
+            return window.innerWidth >= 768 ? 'normal' : 'compact';
+        }
+
+        // Initialize the application
+        async function init() {
+            try {
+                // Load assets data
+                await loadAssets();
+                
+                // Load freehold title data
+                await loadFreeholdData();
+                
+                // Load SVG paths
+                await loadSvgPaths();
+                
+                // Build data structures
+                buildDataStructures();
+                
+                // Setup UI
+                setupLevelSelector();
+                setupFlatSelector();
+                setupEventListeners();
+                
+                // Set initial level
+                if (availableLevels.length > 0) {
+                    setLevel(availableLevels[0]);
+                }
+                
+                // Set default view based on screen size
+                const defaultView = getDefaultView();
+                setView(defaultView);
+                
+                console.log('Application initialized successfully');
+            } catch (error) {
+                console.error('Error initializing application:', error);
+                alert('Error loading floor plan data. Please check the console for details.');
+            }
+        }
+
+        // Load assets.json
+        async function loadAssets() {
+            const response = await fetch('assets.json');
+            assetsData = await response.json();
+            console.log('Loaded assets data:', assetsData);
+        }
+
+        // Load and parse freehold_title.json
+        async function loadFreeholdData() {
+            try {
+                const response = await fetch('freehold_title.json');
+                const data = await response.json();
+                
+                // First row contains headers
+                const headers = data[0];
+                const rows = data.slice(1);
+                
+                // Parse into objects grouped by flat_num
+                freeholdData = {};
+                rows.forEach(row => {
+                    const entry = {};
+                    headers.forEach((header, index) => {
+                        entry[header] = row[index];
+                    });
+                    
+                    const flatNum = entry.flat_num;
+                    if (!freeholdData[flatNum]) {
+                        freeholdData[flatNum] = [];
+                    }
+                    freeholdData[flatNum].push(entry);
+                });
+                
+                console.log('Loaded freehold data:', freeholdData);
+            } catch (error) {
+                console.warn('Could not load freehold_title.json:', error);
+            }
+        }
+
+        // Load and parse assets.svg
+        async function loadSvgPaths() {
+            const response = await fetch('assets.svg');
+            const svgText = await response.text();
+            const parser = new DOMParser();
+            const svgDoc = parser.parseFromString(svgText, 'image/svg+xml');
+            
+            // Find all groups and their paths
+            const groups = svgDoc.querySelectorAll('g[id^="level_"]');
+            
+            groups.forEach(group => {
+                const levelId = group.getAttribute('id');
+                const levelNumber = levelId.replace('level_', '');
+                
+                const paths = group.querySelectorAll('path');
+                paths.forEach(path => {
+
+                    // Extract from (namespaced) label attrib (e.g. "inkscape:label")
+                    const attrib = Array.from(path.attributes).find(
+                        a => a.localName === 'label' && a.value.startsWith('asset_')
+                    );
+                    if (!attrib) {
+                        return;
+                    }
+
+                    const assetId = attrib.value.replace('asset_', '');
+                    const pathData = path.getAttribute('d');
+                    const style = path.getAttribute('style') || '';
+                    
+                    assetPaths[assetId] = {
+                        level: levelNumber,
+                        pathData: pathData,
+                        style: style,
+                        element: null
+                    };
+                });
+            });
+            
+            console.log('Loaded SVG paths:', assetPaths);
+        }
+
+        // Build helper data structures
+        function buildDataStructures() {
+            // Build owner to assets map
+            ownerToAssets = {};
+            for (const [assetId, asset] of Object.entries(assetsData)) {
+                const owner = asset.owner;
+                if (!ownerToAssets[owner]) {
+                    ownerToAssets[owner] = [];
+                }
+                ownerToAssets[owner].push(assetId);
+            }
+            
+            // Build level to assets map and get available levels
+            levelToAssets = {};
+            const levelsSet = new Set();
+            
+            for (const [assetId, pathInfo] of Object.entries(assetPaths)) {
+                const level = pathInfo.level;
+                levelsSet.add(level);
+                
+                if (!levelToAssets[level]) {
+                    levelToAssets[level] = [];
+                }
+                levelToAssets[level].push(assetId);
+            }
+            
+            availableLevels = Array.from(levelsSet).sort((a, b) => parseInt(a) - parseInt(b));
+            
+            // Build flat list (unique owners)
+            flatList = Array.from(new Set(Object.values(assetsData).map(a => a.owner)))
+                .sort((a, b) => parseInt(a) - parseInt(b));
+            
+            console.log('Available levels:', availableLevels);
+            console.log('Flat list:', flatList);
+        }
+
+        // Setup level selector buttons
+        function setupLevelSelector() {
+            const levelSelector = document.getElementById('levelSelector');
+            levelSelector.innerHTML = '';
+            
+            availableLevels.forEach(level => {
+                const btn = document.createElement('button');
+                btn.className = 'level-btn';
+                btn.textContent = level; // More compact: just the number
+                btn.dataset.level = level;
+                btn.addEventListener('click', () => setLevel(level));
+                levelSelector.appendChild(btn);
+            });
+        }
+
+        // Setup flat selector dropdown
+        function setupFlatSelector() {
+            const flatSelector = document.getElementById('flatSelector');
+            
+            flatList.forEach(flat => {
+                const option = document.createElement('option');
+                option.value = flat;
+                option.textContent = flat; // More compact: just the number
+                flatSelector.appendChild(option);
+            });
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            document.getElementById('flatSelector').addEventListener('change', (e) => {
+                if (e.target.value) {
+                    selectFlat(e.target.value);
+                }
+            });
+            
+            document.getElementById('prevFlatBtn').addEventListener('click', navigateToPreviousFlat);
+            document.getElementById('nextFlatBtn').addEventListener('click', navigateToNextFlat);
+            
+            // View toggle buttons
+            document.querySelectorAll('.view-toggle-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const view = btn.dataset.view;
+                    setView(view);
+                });
+            });
+        }
+
+        // Set current level
+        function setLevel(level) {
+            currentLevel = level;
+            
+            // Update level buttons
+            document.querySelectorAll('.level-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.level === level) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            // Update level indicators for selected flat
+            updateLevelIndicators();
+            
+            // Load the floor plan image
+            const planImage = document.getElementById('planImage');
+            planImage.src = `level_${level}.png`;
+            
+            // Render SVG overlay
+            renderSvgOverlay();
+        }
+
+        // Update level indicators to show which levels have assets for selected flat
+        function updateLevelIndicators() {
+            document.querySelectorAll('.level-btn').forEach(btn => {
+                btn.classList.remove('has-assets');
+            });
+            
+            if (selectedOwner) {
+                const assetIds = ownerToAssets[selectedOwner] || [];
+                const levelsWithAssets = new Set();
+                
+                assetIds.forEach(assetId => {
+                    if (assetPaths[assetId]) {
+                        levelsWithAssets.add(assetPaths[assetId].level);
+                    }
+                });
+                
+                document.querySelectorAll('.level-btn').forEach(btn => {
+                    if (levelsWithAssets.has(btn.dataset.level)) {
+                        btn.classList.add('has-assets');
+                    }
+                });
+            }
+        }
+
+        // Render SVG overlay for current level
+        function renderSvgOverlay() {
+            const planSvg = document.getElementById('planSvg');
+            planSvg.innerHTML = '';
+            
+            // Set viewBox to match original image dimensions
+            planSvg.setAttribute('viewBox', '0 0 816 643');
+            planSvg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+            
+            // Get assets for current level
+            const levelAssets = levelToAssets[currentLevel] || [];
+            
+            levelAssets.forEach(assetId => {
+                const pathInfo = assetPaths[assetId];
+                if (!pathInfo) return;
+                
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', pathInfo.pathData);
+                path.classList.add('asset-path');
+                path.dataset.assetId = assetId;
+                
+                // Check if this asset belongs to selected flat
+                if (selectedOwner) {
+                    const asset = assetsData[assetId];
+                    if (asset && asset.owner === selectedOwner) {
+                        path.classList.add('highlighted');
+                    }
+                }
+                
+                // Add click handler
+                path.addEventListener('click', () => handleAssetClick(assetId));
+                
+                planSvg.appendChild(path);
+                pathInfo.element = path;
+            });
+        }
+
+        // Handle asset click
+        function handleAssetClick(assetId) {
+            const asset = assetsData[assetId];
+            if (asset) {
+                selectFlat(asset.owner);
+            }
+        }
+
+        // Select a flat
+        function selectFlat(owner) {
+            selectedOwner = owner;
+            
+            // Update dropdown
+            document.getElementById('flatSelector').value = owner;
+            
+            // Update info panel
+            updateInfoPanel();
+            
+            // Update level indicators
+            updateLevelIndicators();
+            
+            // Re-render based on current view mode
+            if (currentView === 'compact') {
+                renderSvgOverlay();
+            } else {
+                // Re-render all levels in normal view
+                availableLevels.forEach(level => {
+                    const container = document.querySelector(`.plan-container[data-level="${level}"]`);
+                    if (container) {
+                        const svg = container.querySelector('.plan-svg');
+                        if (svg) {
+                            renderSvgOverlayForLevel(level, svg);
+                        }
+                    }
+                });
+            }
+            
+            // Update navigation buttons
+            updateNavigationButtons();
+        }
+
+        // Update info panel
+        function updateInfoPanel() {
+            const infoPanel = document.getElementById('infoPanel');
+            const infoText = document.getElementById('infoText');
+            
+            if (!selectedOwner) {
+                infoPanel.classList.add('empty');
+                infoText.innerHTML = 'No flat selected. Select a flat from the dropdown or click on an asset in the plan.';
+                return;
+            }
+            
+            infoPanel.classList.remove('empty');
+            
+            const assetIds = ownerToAssets[selectedOwner] || [];
+            const assets = assetIds.map(id => ({
+                id,
+                ...assetsData[id],
+                level: assetPaths[id]?.level || '?'
+            }));
+            
+            // Group by kind
+            const byKind = {};
+            assets.forEach(asset => {
+                if (!byKind[asset.kind]) {
+                    byKind[asset.kind] = [];
+                }
+                byKind[asset.kind].push(asset);
+            });
+            
+            let html = `<strong>Flat ${selectedOwner}</strong> has ${assets.length} asset${assets.length !== 1 ? 's' : ''}`;
+            html += '<div class="asset-list">';
+            
+            Object.entries(byKind).forEach(([kind, items]) => {
+                items.forEach(item => {
+                    const alias = item.alias ? ` (${item.alias})` : '';
+                    html += `<span class="asset-badge ${kind}">${kind} #${item.id}${alias} - Level ${item.level}</span>`;
+                });
+            });
+            
+            html += '</div>';
+            
+            // Add freehold title information if available
+            const freeholdEntries = freeholdData[selectedOwner];
+            if (freeholdEntries && freeholdEntries.length > 0) {
+                html += '<div class="freehold-info">';
+                
+                // Get entry numbers
+                const entryNums = freeholdEntries.map(e => e.entry_num).filter(Boolean);
+                if (entryNums.length > 0) {
+                    const entryList = entryNums.join(', ');
+                    html += `<p><strong>Freehold Title Entry:</strong> ${entryList} `;
+                }
+                
+                // Get unique title numbers
+                const titleNumbers = [...new Set(freeholdEntries.map(e => e.title_number).filter(Boolean))];
+                if (titleNumbers.length > 0) {
+                    html += '<p><strong>Land Registry Title:</strong> ';
+                    titleNumbers.forEach(titleNum => {
+                        html += `<span class="title-number">${titleNum}</span>`;
+                    });
+                    html += '</p>';
+                }
+                
+                html += '</div>';
+            }
+            
+            infoText.innerHTML = html;
+        }
+
+        // Clear selection
+        function clearSelection() {
+            selectedOwner = null;
+            document.getElementById('flatSelector').value = '';
+            updateInfoPanel();
+            updateLevelIndicators();
+            
+            // Re-render based on current view mode
+            if (currentView === 'compact') {
+                renderSvgOverlay();
+            } else {
+                // Re-render all levels in normal view
+                availableLevels.forEach(level => {
+                    const container = document.querySelector(`.plan-container[data-level="${level}"]`);
+                    if (container) {
+                        const svg = container.querySelector('.plan-svg');
+                        if (svg) {
+                            renderSvgOverlayForLevel(level, svg);
+                        }
+                    }
+                });
+            }
+            
+            updateNavigationButtons();
+        }
+
+        // Navigate to previous flat
+        function navigateToPreviousFlat() {
+            if (!selectedOwner) return;
+            
+            const currentIndex = flatList.indexOf(selectedOwner);
+            if (currentIndex > 0) {
+                selectFlat(flatList[currentIndex - 1]);
+            }
+        }
+
+        // Navigate to next flat
+        function navigateToNextFlat() {
+            if (!selectedOwner) return;
+            
+            const currentIndex = flatList.indexOf(selectedOwner);
+            if (currentIndex < flatList.length - 1) {
+                selectFlat(flatList[currentIndex + 1]);
+            }
+        }
+
+        // Update navigation buttons state
+        function updateNavigationButtons() {
+            const prevBtn = document.getElementById('prevFlatBtn');
+            const nextBtn = document.getElementById('nextFlatBtn');
+            
+            if (!selectedOwner) {
+                prevBtn.disabled = true;
+                nextBtn.disabled = true;
+                return;
+            }
+            
+            const currentIndex = flatList.indexOf(selectedOwner);
+            prevBtn.disabled = currentIndex <= 0;
+            nextBtn.disabled = currentIndex >= flatList.length - 1;
+        }
+
+        // Set view mode (compact or normal)
+        function setView(view) {
+            currentView = view;
+            
+            // Update toggle buttons
+            document.querySelectorAll('.view-toggle-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.view === view) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            if (view === 'compact') {
+                renderCompactView();
+            } else {
+                renderNormalView();
+            }
+        }
+
+        // Render compact view (single plan with level selector)
+        function renderCompactView() {
+            const planWrapper = document.querySelector('.plan-wrapper');
+            planWrapper.classList.remove('normal-view');
+            
+            // Restore original structure with level selector and plan
+            planWrapper.innerHTML = `
+                <div class="level-selector" id="levelSelector">
+                    <!-- Level buttons will be generated here -->
+                </div>
+                <div class="plan-container" id="planContainer">
+                    <img class="plan-image" id="planImage" alt="Floor Plan">
+                    <svg class="plan-svg" id="planSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+                </div>
+            `;
+            
+            // Re-setup level selector
+            setupLevelSelector();
+            
+            // Re-render current level
+            if (currentLevel) {
+                setLevel(currentLevel);
+            }
+            
+            // Add click-outside-to-clear functionality
+            addSvgClickHandler();
+        }
+
+        // Render normal view (all plans in multi-column grid)
+        function renderNormalView() {
+            const planWrapper = document.querySelector('.plan-wrapper');
+            planWrapper.classList.add('normal-view');
+            planWrapper.innerHTML = '';
+            
+            // Create a plan container for each level
+            availableLevels.forEach(level => {
+                const container = document.createElement('div');
+                container.className = 'plan-container';
+                container.dataset.level = level;
+                
+                // Add level label
+                const label = document.createElement('div');
+                label.className = 'level-label';
+                label.textContent = `Level ${level}`;
+                container.appendChild(label);
+                
+                // Add image
+                const img = document.createElement('img');
+                img.className = 'plan-image';
+                img.src = `level_${level}.png`;
+                img.alt = `Floor Plan Level ${level}`;
+                container.appendChild(img);
+                
+                // Add SVG overlay
+                const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                svg.classList.add('plan-svg');
+                svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+                
+                // Add click-outside-to-clear functionality
+                svg.style.pointerEvents = 'all';
+                svg.addEventListener('click', (e) => {
+                    // Only clear if clicking directly on SVG (not on a path)
+                    if (e.target === svg) {
+                        clearSelection();
+                    }
+                });
+                
+                container.appendChild(svg);
+                
+                planWrapper.appendChild(container);
+                
+                // Render assets for this level
+                renderSvgOverlayForLevel(level, svg);
+            });
+        }
+
+        // Render SVG overlay for a specific level (used in normal view)
+        function renderSvgOverlayForLevel(level, svgElement) {
+            svgElement.innerHTML = '';
+            
+            // Set viewBox to match original image dimensions
+            svgElement.setAttribute('viewBox', '0 0 816 643');
+            svgElement.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+            
+            // Get assets for this level
+            const levelAssets = levelToAssets[level] || [];
+            
+            levelAssets.forEach(assetId => {
+                const pathInfo = assetPaths[assetId];
+                if (!pathInfo) return;
+                
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', pathInfo.pathData);
+                path.classList.add('asset-path');
+                path.dataset.assetId = assetId;
+                
+                // Check if this asset belongs to selected flat
+                if (selectedOwner) {
+                    const asset = assetsData[assetId];
+                    if (asset && asset.owner === selectedOwner) {
+                        path.classList.add('highlighted');
+                    }
+                }
+                
+                // Add click handler
+                path.addEventListener('click', () => handleAssetClick(assetId));
+                
+                svgElement.appendChild(path);
+            });
+        }
+
+        // Add click handler for SVG background to clear selection
+        function addSvgClickHandler() {
+            const planSvg = document.getElementById('planSvg');
+            if (planSvg) {
+                // Enable pointer events on SVG itself for background clicks
+                planSvg.style.pointerEvents = 'all';
+                
+                planSvg.addEventListener('click', (e) => {
+                    // Only clear if clicking directly on SVG (not on a path)
+                    if (e.target === planSvg) {
+                        clearSelection();
+                    }
+                });
+            }
+        }
+
+        // Start the application
+        init();
+        addSvgClickHandler();
+    </script>
 </body>
 </html>
